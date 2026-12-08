@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { signIn } from 'next-auth/react';
@@ -37,7 +36,6 @@ export default function LoginForm({
   databaseConfigured,
   initialMode = 'signin',
 }) {
-  const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
   const videoRef = useRef(null);
 
@@ -110,8 +108,7 @@ export default function LoginForm({
         return;
       }
 
-      router.push('/post-login');
-      router.refresh();
+      window.location.assign('/post-login');
     } catch {
       setErrorMessage(
         'A network or server error occurred while verifying your credentials.'
@@ -132,12 +129,15 @@ export default function LoginForm({
       return;
     }
 
-    if (name.trim().length < 2) {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (cleanName.length < 2) {
       setErrorMessage('Full name must be at least 2 characters.');
       return;
     }
 
-    if (!email.trim()) {
+    if (!cleanEmail) {
       setErrorMessage('Please enter a valid email address.');
       return;
     }
@@ -159,8 +159,8 @@ export default function LoginForm({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
+          name: cleanName,
+          email: cleanEmail,
           password,
           confirmPassword,
         }),
@@ -173,23 +173,28 @@ export default function LoginForm({
         return;
       }
 
-      setSuccessMessage('Student account created. Entering RIXA studio...');
+      setSuccessMessage('Student account created. Entering your dashboard...');
 
       const signInResult = await signIn('credentials', {
-        email: email.trim().toLowerCase(),
+        email: cleanEmail,
         password,
         rememberMe: 'false',
         redirect: false,
       });
 
       if (!signInResult || signInResult.error) {
+        const signInError =
+          ERROR_MESSAGES[signInResult?.code] ||
+          ERROR_MESSAGES[signInResult?.error] ||
+          'Account created, but automatic sign-in failed. Verify AUTH_SECRET is configured and sign in below.';
+        setSuccessMessage('');
+        setErrorMessage(signInError);
         setMode('signin');
         setIsSubmitting(false);
         return;
       }
 
-      router.push('/post-login');
-      router.refresh();
+      window.location.assign('/student/dashboard');
     } catch {
       setErrorMessage(
         'A network or server error occurred while creating your account.'

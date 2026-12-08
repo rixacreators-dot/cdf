@@ -4,6 +4,7 @@ import { hashPassword } from '@/features/authentication/password';
 import { signupSchema } from '@/features/authentication/validation';
 import {
   checkAuthRateLimit,
+  clearAuthRateLimit,
   recordFailedAuthAttempt,
 } from '@/features/authentication/rate-limit';
 
@@ -102,6 +103,8 @@ export async function POST(request) {
 
       return user;
     });
+
+    clearAuthRateLimit({ email });
 
     return NextResponse.json({ user: createdUser }, { status: 201 });
   } catch (error) {
