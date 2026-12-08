@@ -22,6 +22,10 @@ export const metadata = {
     'A digital fashion design studio where Costume Design and Fashion students transform creative sketches into 2D and 3D fashion experiences.',
 };
 
+export const viewport = {
+  colorScheme: 'light',
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`}>

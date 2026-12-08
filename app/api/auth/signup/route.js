@@ -104,7 +104,45 @@ export async function POST(request) {
     });
 
     return NextResponse.json({ user: createdUser }, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error('[RIXA Signup Error]', {
+      code: error?.code,
+      name: error?.name,
+      message: error?.message,
+    });
+
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'An account with this email address already exists.' },
+        { status: 409 }
+      );
+    }
+
+    if (error?.code === 'P2021' || error?.code === 'P2022') {
+      return NextResponse.json(
+        {
+          error:
+            'Database schema is not initialized yet. Run database migrations (prisma migrate deploy) and redeploy.',
+        },
+        { status: 503 }
+      );
+    }
+
+    if (
+      error?.code === 'P1000' ||
+      error?.code === 'P1001' ||
+      error?.code === 'P1003' ||
+      error?.code === 'P1017'
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Unable to connect to the PostgreSQL database. Verify your DATABASE_URL configuration.',
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
       { error: 'Unable to complete registration right now.' },
       { status: 500 }

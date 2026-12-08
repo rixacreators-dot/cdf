@@ -163,13 +163,16 @@
 .logoLockup {
   display: inline-flex;
   align-items: center;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-white);
+  border: 1px solid rgba(197, 161, 106, 0.35);
 }
 
 .rixaGraphicLogo {
-  height: 44px;
+  height: 40px;
   width: auto;
   object-fit: contain;
-  mix-blend-mode: multiply;
 }
 
 .accessBadge {
