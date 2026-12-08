@@ -1,0 +1,240 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.introCard {
+  padding: 24px 28px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-champagne-deep);
+  margin-bottom: 6px;
+}
+
+.heading {
+  font-family: var(--font-editorial);
+  font-size: 1.85rem;
+  color: var(--color-espresso);
+}
+
+.copy {
+  margin-top: 6px;
+  font-size: 0.92rem;
+  color: var(--color-text-secondary);
+  max-width: 620px;
+}
+
+.storageBadge {
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-ivory-soft);
+  color: var(--color-text-secondary);
+}
+
+.viewportStub {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, #211b17 0%, #2e2723 100%);
+  color: var(--color-ivory);
+  border: 1px solid rgba(216, 197, 170, 0.22);
+}
+
+.viewportStub svg {
+  color: var(--color-champagne);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.viewportStub strong {
+  display: block;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-champagne);
+  margin-bottom: 4px;
+}
+
+.viewportStub p {
+  font-size: 0.86rem;
+  color: rgba(245, 240, 232, 0.8);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+
+.designCard {
+  padding: 22px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.designStatus {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background-color: var(--color-warning-bg);
+  color: var(--color-champagne-deep);
+}
+
+.designTitle {
+  font-family: var(--font-editorial);
+  font-size: 1.4rem;
+  color: var(--color-espresso);
+}
+
+.designMeta {
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+}
+
+.profileCard {
+  max-width: 640px;
+  padding: 28px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.metaItem label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+}
+
+.metaItem span {
+  font-size: 0.94rem;
+  color: var(--color-espresso);
+}
+
+.formRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.formLabel {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-charcoal);
+}
+
+.formInput {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(33, 27, 23, 0.2);
+  font-size: 0.94rem;
+  color: var(--color-espresso);
+}
+
+.saveBtn {
+  align-self: flex-start;
+  padding: 11px 22px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-espresso);
+  background-color: var(--color-espresso);
+  color: var(--color-ivory);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.saveBtn:hover:not(:disabled) {
+  background-color: var(--color-champagne);
+  border-color: var(--color-champagne);
+  color: var(--color-espresso);
+}
+
+.statusMsg {
+  font-size: 0.86rem;
+  color: var(--color-success);
+}
+
+.errorMsg {
+  font-size: 0.86rem;
+  color: var(--color-danger);
+}
+
+.roleStubPage {
+  min-height: 100vh;
+  background-color: var(--color-ivory);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.roleStubCard {
+  max-width: 560px;
+  width: 100%;
+  padding: 36px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-editorial);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .metaGrid {
+    grid-template-columns: 1fr;
+  }
+}

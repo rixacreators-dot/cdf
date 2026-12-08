@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  STAFF
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SectionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+  DROPPED
+}
+
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+}
+
+enum AssetKind {
+  SKETCH_ORIGINAL
+  REFERENCE_PHOTO
+  REFINED_2D
+  MODEL_3D_GLB
+  TEXTURE_MAP
+  ANIMATION_CLIP
+  COURSE_MEDIA
+  CERTIFICATE_PDF
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(STUDENT)
+  profileImage String?
+  department   String?  @default("Costume Design and Fashion")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollments   Enrollment[]
+  submissions   DesignSubmission[] @relation("StudentSubmissions")
+  reviews       DesignSubmission[] @relation("StaffReviews")
+  certificates  Certificate[]
+  activities    ActivityLog[]
+
+  @@index([role])
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  title       String
+  description String       @db.Text
+  thumbnail   String?
+  status      CourseStatus @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  sections     CourseSection[]
+  enrollments  Enrollment[]
+  submissions  DesignSubmission[]
+  certificates Certificate[]
+  activities   ActivityLog[]
+
+  @@index([status])
+}
+
+model CourseSection {
+  id                    String        @id @default(cuid())
+  courseId              String
+  title                 String
+  description           String?       @db.Text
+  sortOrder             Int           @default(0)
+  status                SectionStatus @default(DRAFT)
+  learningMaterialKey   String?
+  learningMaterialLabel String?
+  requiresSubmission    Boolean       @default(false)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  course      Course             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  progress    SectionProgress[]
+  submissions DesignSubmission[]
+
+  @@index([courseId, sortOrder])
+  @@index([courseId, status])
+}
+
+model Enrollment {
+  id         String           @id @default(cuid())
+  studentId  String
+  courseId   String
+  enrolledAt DateTime         @default(now())
+  status     EnrollmentStatus @default(ACTIVE)
+
+  student         User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course          Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sectionProgress SectionProgress[]
+
+  @@unique([studentId, courseId])
+  @@index([studentId, status])
+  @@index([courseId])
+}
+
+model SectionProgress {
+  id           String    @id @default(cuid())
+  enrollmentId String
+  sectionId    String
+  isCompleted  Boolean   @default(false)
+  completedAt  DateTime?
+
+  enrollment Enrollment    @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  section    CourseSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@unique([enrollmentId, sectionId])
+  @@index([enrollmentId, isCompleted])
+  @@index([sectionId])
+}
+
+model DesignSubmission {
+  id               String           @id @default(cuid())
+  studentId        String
+  courseId         String?
+  sectionId        String?
+  title            String
+  notes            String?          @db.Text
+  status           SubmissionStatus @default(DRAFT)
+  sketchAssetKey   String?
+  refined2dKey     String?
+  model3dGlbKey    String?
+  reviewerId       String?
+  reviewFeedback   String?          @db.Text
+  reviewedAt       DateTime?
+  aiJobId          String?
+  aiPipelineStatus String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  student  User                 @relation("StudentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  reviewer User?                @relation("StaffReviews", fields: [reviewerId], references: [id], onDelete: SetNull)
+  course   Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  section  CourseSection?       @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  versions DesignAssetVersion[]
+
+  @@index([studentId, status])
+  @@index([courseId])
+  @@index([reviewerId])
+}
+
+model DesignAssetVersion {
+  id           String    @id @default(cuid())
+  submissionId String
+  version      Int       @default(1)
+  kind         AssetKind
+  storageKey   String
+  mimeType     String
+  sizeBytes    Int?
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+
+  submission DesignSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId, kind])
+  @@index([submissionId, version])
+}
+
+model Certificate {
+  id                String   @id @default(cuid())
+  studentId         String
+  courseId          String
+  certificateNumber String   @unique
+  storageKey        String?
+  issuedAt          DateTime @default(now())
+
+  student User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([studentId])
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String
+  courseId  String?
+  type      String
+  message   String
+  createdAt DateTime @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}

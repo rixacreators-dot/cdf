@@ -1,0 +1,59 @@
+.wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  user-select: none;
+}
+
+.wordmark {
+  font-family: var(--font-editorial);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+}
+
+.subtitle {
+  margin-top: 6px;
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.light {
+  color: var(--color-ivory);
+}
+
+.light .subtitle {
+  color: var(--color-beige);
+}
+
+.dark {
+  color: var(--color-espresso);
+}
+
+.dark .subtitle {
+  color: var(--color-text-secondary);
+}
+
+.sm .wordmark {
+  font-size: 1.15rem;
+}
+
+.md .wordmark {
+  font-size: 1.55rem;
+}
+
+.lg .wordmark {
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+}
+
+.hero .wordmark {
+  font-size: clamp(2.8rem, 7vw, 5.75rem);
+  letter-spacing: 0.48em;
+  margin-right: -0.48em;
+}
