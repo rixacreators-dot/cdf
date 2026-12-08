@@ -4,6 +4,9 @@ import { isR2Configured } from '@/lib/storage';
 
 export async function GET() {
   const databaseConfigured = isDatabaseConfigured();
+  const authSecretConfigured = Boolean(
+    (process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || '').trim()
+  );
   let databaseReachable = false;
   let schemaReady = false;
 
@@ -24,6 +27,7 @@ export async function GET() {
     databaseConfigured,
     databaseReachable,
     schemaReady,
+    authSecretConfigured,
     r2Configured: isR2Configured(),
   });
 }

@@ -26,6 +26,14 @@ const ERROR_MESSAGES = {
     'Too many consecutive sign-in attempts. Please wait a few minutes before trying again.',
   database_unconfigured:
     'PostgreSQL database connection is not configured. Configure DATABASE_URL to enable authentication.',
+  database_schema_missing:
+    'Database tables are not initialized yet. Run database migrations (prisma migrate deploy) and redeploy.',
+  database_connection_failed:
+    'Unable to connect to PostgreSQL. Verify your DATABASE_URL environment variable.',
+  auth_secret_missing:
+    'AUTH_SECRET is missing in server environment variables. Add AUTH_SECRET and redeploy.',
+  Configuration:
+    'Authentication service configuration error. Verify AUTH_SECRET and DATABASE_URL in your server environment variables.',
   validation_error:
     'Please enter a valid email address and a password of at least 8 characters.',
   CredentialsSignin:
@@ -34,6 +42,7 @@ const ERROR_MESSAGES = {
 
 export default function LoginForm({
   databaseConfigured,
+  authSecretConfigured = true,
   initialMode = 'signin',
 }) {
   const prefersReducedMotion = useReducedMotion();
@@ -330,13 +339,24 @@ export default function LoginForm({
             </p>
           </div>
 
-          {!databaseConfigured && !errorMessage ? (
+          {(!databaseConfigured || !authSecretConfigured) && !errorMessage ? (
             <div className={styles.noticeBanner} role="status">
               <AlertCircle size={17} strokeWidth={1.7} aria-hidden="true" />
               <span>
-                Database connection is not configured. Add{' '}
-                <code>DATABASE_URL</code> and <code>AUTH_SECRET</code> to your
-                environment to enable {isSignup ? 'registration' : 'sign-in'}.
+                {!databaseConfigured ? (
+                  <>
+                    Database connection is not configured. Add{' '}
+                    <code>DATABASE_URL</code> and <code>AUTH_SECRET</code> to
+                    your environment to enable{' '}
+                    {isSignup ? 'registration' : 'sign-in'}.
+                  </>
+                ) : (
+                  <>
+                    <code>AUTH_SECRET</code> is not configured in server
+                    environment variables. Add <code>AUTH_SECRET</code> in your
+                    deployment settings to enable sign-in.
+                  </>
+                )}
               </span>
             </div>
           ) : null}
