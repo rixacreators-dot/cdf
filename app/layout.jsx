@@ -1,19 +1,34 @@
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import '@/styles/globals.css';
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  style: ['normal', 'italic'],
+// Fonts are self-hosted (latin subset, variable weight 400-700) so production
+// builds never depend on fetching from Google Fonts, which intermittently
+// broke `next/font/google` during Vercel builds.
+const cormorant = localFont({
+  src: [
+    {
+      path: './fonts/CormorantGaramond-Variable.woff2',
+      weight: '400 700',
+      style: 'normal',
+    },
+    {
+      path: './fonts/CormorantGaramond-Italic-Variable.woff2',
+      weight: '400 700',
+      style: 'italic',
+    },
+  ],
   variable: '--font-cormorant',
   display: 'swap',
+  fallback: ['Georgia', 'Times New Roman', 'serif'],
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const jakarta = localFont({
+  src: './fonts/PlusJakartaSans-Variable.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-jakarta',
   display: 'swap',
+  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
 });
 
 export const metadata = {
