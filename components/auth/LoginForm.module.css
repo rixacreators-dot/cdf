@@ -15,13 +15,6 @@
   flex-direction: column;
 }
 
-.svgFilterDefs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
 .animatedStage {
   position: absolute;
   inset: 0;
@@ -29,13 +22,18 @@
 }
 
 .atelierVideo {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 48%;
-  filter: url(#rixa-video-clarify) contrast(1.08) saturate(1.06) brightness(1.05);
-  transform: scale(1.01);
+  opacity: 0;
+  transition: opacity 0.6s ease;
   pointer-events: none;
+}
+
+.atelierVideoReady {
+  opacity: 1;
 }
 
 .visualOverlay {
@@ -75,8 +73,7 @@
   gap: 8px;
   padding: 8px 16px;
   border-radius: var(--radius-pill);
-  background: rgba(33, 27, 23, 0.52);
-  backdrop-filter: blur(8px);
+  background: rgba(33, 27, 23, 0.62);
   border: 1px solid rgba(216, 197, 170, 0.3);
   color: var(--color-ivory);
   font-size: 0.76rem;
@@ -148,6 +145,18 @@
 .formCard {
   width: 100%;
   max-width: 430px;
+  animation: formCardEnter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes formCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .topBrand {
@@ -472,6 +481,17 @@
   font-size: 0.76rem;
   line-height: 1.5;
   color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .formCard,
+  .pulseDot {
+    animation: none;
+  }
+
+  .atelierVideo {
+    transition: none;
+  }
 }
 
 @media (max-width: 960px) {

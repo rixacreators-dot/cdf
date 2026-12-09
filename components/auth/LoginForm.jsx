@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { signIn } from 'next-auth/react';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -45,18 +44,29 @@ export default function LoginForm({
   authSecretConfigured = true,
   initialMode = 'signin',
 }) {
-  const prefersReducedMotion = useReducedMotion();
   const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const videoEl = videoRef.current;
-    if (!videoEl) return;
-    if (prefersReducedMotion) {
-      videoEl.pause();
-    } else {
-      videoEl.play().catch(() => {});
-    }
-  }, [prefersReducedMotion]);
+    if (!videoEl) return undefined;
+
+    // Already buffered (e.g. served from cache before hydration).
+    if (videoEl.readyState >= 3) setVideoReady(true);
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncPlayback = () => {
+      if (motionQuery.matches) {
+        videoEl.pause();
+      } else {
+        videoEl.play().catch(() => {});
+      }
+    };
+
+    syncPlayback();
+    motionQuery.addEventListener('change', syncPlayback);
+    return () => motionQuery.removeEventListener('change', syncPlayback);
+  }, []);
 
   const [mode, setMode] = useState(
     initialMode === 'signup' ? 'signup' : 'signin'
@@ -216,25 +226,14 @@ export default function LoginForm({
     <div className={styles.page}>
       {/* Left Seamless Atelier Video Panel */}
       <aside className={styles.visualPanel} aria-label="RIXA Atelier Visual">
-        {/* Real-time SVG unsharp filter to enhance fabric and needle clarity */}
-        <svg className={styles.svgFilterDefs} aria-hidden="true">
-          <defs>
-            <filter id="rixa-video-clarify">
-              <feConvolveMatrix
-                order="3"
-                kernelMatrix="0 -0.22 0 -0.22 1.88 -0.22 0 -0.22 0"
-                preserveAlpha="true"
-              />
-            </filter>
-          </defs>
-        </svg>
-
         <div className={styles.animatedStage}>
           <video
             ref={videoRef}
-            className={styles.atelierVideo}
+            className={`${styles.atelierVideo} ${
+              videoReady ? styles.atelierVideoReady : ''
+            }`}
             src="/videos/rixa-atelier.mp4"
-            poster="/images/rixa-atelier-needle.jpg"
+            onCanPlay={() => setVideoReady(true)}
             autoPlay
             loop
             muted
@@ -276,12 +275,7 @@ export default function LoginForm({
 
       {/* Right Warm Ivory Authentication Panel */}
       <main className={styles.formPanel}>
-        <motion.div
-          className={styles.formCard}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className={styles.formCard}>
           {/* RIXA Brand Logo + Student Access Pill */}
           <div className={styles.topBrand}>
             <div className={styles.logoLockup}>
@@ -598,7 +592,7 @@ export default function LoginForm({
             and Administrator accounts are provisioned exclusively by authorized
             administrators.
           </p>
-        </motion.div>
+        </div>
       </main>
     </div>
   );
