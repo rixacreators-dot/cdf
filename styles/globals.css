@@ -118,3 +118,14 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Shared spinner used by RIXA studio status indicators */
+@keyframes rixa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rixa-spin {
+  animation: rixa-spin 1s linear infinite;
+}

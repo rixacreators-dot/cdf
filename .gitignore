@@ -31,3 +31,6 @@ yarn-error.log*
 
 # Prisma
 /prisma/*.db
+
+# RIXA local development object storage (student uploads, generated assets)
+/.local-storage/

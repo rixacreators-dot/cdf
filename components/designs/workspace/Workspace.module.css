@@ -1,0 +1,433 @@
+/* RIXA design workspace layout */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.title {
+  font-family: var(--font-editorial);
+  font-size: clamp(1.7rem, 2.6vw, 2.2rem);
+  line-height: 1.1;
+  color: var(--color-espresso);
+}
+
+/* ---------- Workflow stepper ---------- */
+
+.stepper {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-espresso);
+  scrollbar-width: thin;
+}
+
+.step {
+  flex: 1 0 auto;
+  min-width: 120px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  color: rgba(216, 197, 170, 0.6);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stepNumber {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(216, 197, 170, 0.35);
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+.stepDone {
+  color: var(--color-beige);
+}
+
+.stepDone .stepNumber {
+  background-color: var(--color-champagne);
+  border-color: var(--color-champagne);
+  color: var(--color-espresso);
+}
+
+.stepCurrent {
+  background-color: rgba(197, 161, 106, 0.16);
+  color: var(--color-ivory);
+}
+
+.stepCurrent .stepNumber {
+  border-color: var(--color-champagne);
+  color: var(--color-champagne);
+}
+
+/* ---------- Tabs ---------- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--color-border-light);
+  overflow-x: auto;
+}
+
+.tab,
+.tabActive {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.tab {
+  color: var(--color-text-muted);
+}
+
+.tab:hover {
+  color: var(--color-espresso);
+}
+
+.tabActive {
+  color: var(--color-espresso);
+  border-bottom-color: var(--color-champagne-deep);
+}
+
+/* ---------- Panels ---------- */
+
+.studioGrid {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.studioGridTwo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panelDark {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, #211b17 0%, #2e2723 100%);
+  border: 1px solid rgba(216, 197, 170, 0.22);
+  color: var(--color-ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-espresso);
+}
+
+.panelTitle svg {
+  color: var(--color-champagne-deep);
+}
+
+.sideColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.imageFrame {
+  position: relative;
+  border-radius: var(--radius-md);
+  background-color: var(--color-ivory-soft);
+  border: 1px solid var(--color-border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+.imageFrame img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.compareLabel {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-beige);
+  background-color: var(--color-ivory-soft);
+  color: var(--color-text-secondary);
+  font-size: 0.74rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chip:hover {
+  border-color: var(--color-champagne-deep);
+  color: var(--color-espresso);
+}
+
+.jobCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-warning-bg);
+  border: 1px solid rgba(197, 161, 106, 0.45);
+  font-size: 0.84rem;
+  color: var(--color-espresso);
+}
+
+.jobCardRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.miniVersions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.miniVersion,
+.miniVersionActive {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-white);
+  cursor: pointer;
+  text-align: left;
+}
+
+.miniVersion:hover {
+  border-color: var(--color-champagne);
+}
+
+.miniVersionActive {
+  border-color: var(--color-champagne-deep);
+  background-color: rgba(197, 161, 106, 0.1);
+}
+
+.miniThumb {
+  width: 42px;
+  height: 50px;
+  border-radius: 4px;
+  background-color: var(--color-ivory-soft);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-champagne-deep);
+}
+
+.miniThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.miniText {
+  min-width: 0;
+  font-size: 0.78rem;
+  color: var(--color-espresso);
+}
+
+.miniText span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.sliderRow {
+  display: grid;
+  grid-template-columns: 1fr 52px;
+  gap: 10px;
+  align-items: center;
+}
+
+.sliderRow input[type='range'] {
+  width: 100%;
+  accent-color: var(--color-champagne-deep);
+}
+
+.sliderValue {
+  font-size: 0.76rem;
+  text-align: right;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.colorInput {
+  width: 46px;
+  height: 36px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-white);
+  cursor: pointer;
+}
+
+.swatchGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.swatch,
+.swatchActive {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-white);
+  cursor: pointer;
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.swatchActive {
+  border-color: var(--color-champagne-deep);
+  box-shadow: 0 0 0 2px rgba(197, 161, 106, 0.3);
+  color: var(--color-espresso);
+}
+
+.swatchTile {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background-size: cover;
+  background-position: center;
+  border: 1px solid rgba(33, 27, 23, 0.08);
+}
+
+.propTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.propTable th,
+.propTable td {
+  text-align: left;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: top;
+}
+
+.propTable th {
+  width: 40%;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.notMeasured {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.fabricLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .studioGrid {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .studioGrid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 960px) {
+  .studioGrid,
+  .studioGridTwo,
+  .fabricLayout,
+  .compare {
+    grid-template-columns: 1fr;
+  }
+}

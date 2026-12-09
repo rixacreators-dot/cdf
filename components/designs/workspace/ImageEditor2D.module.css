@@ -1,0 +1,221 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  box-shadow: var(--shadow-subtle);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.toolGroup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 10px;
+  border-right: 1px solid var(--color-border-light);
+}
+
+.toolGroup:last-child {
+  border-right: none;
+}
+
+.zoomLabel {
+  min-width: 46px;
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.colorField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.colorField span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.colorField input[type='color'] {
+  width: 32px;
+  height: 28px;
+  padding: 1px;
+  border: 1px solid var(--color-border-light);
+  border-radius: 4px;
+  background: var(--color-white);
+  cursor: pointer;
+}
+
+.colorField input[type='range'] {
+  width: 80px;
+  accent-color: var(--color-champagne-deep);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
+}
+
+.canvasWrap {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-ivory-soft);
+  touch-action: none;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  background-color: rgba(250, 247, 242, 0.85);
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.overlayError {
+  color: var(--color-danger);
+}
+
+.layers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.layersTitle {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-espresso);
+}
+
+.layers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+.layer,
+.layerActive,
+.layerBase {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  background-color: var(--color-white);
+}
+
+.layerActive {
+  border-color: var(--color-champagne-deep);
+  background-color: rgba(197, 161, 106, 0.1);
+}
+
+.layerBase {
+  background-color: var(--color-ivory-soft);
+}
+
+.layerName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-size: 0.8rem;
+  color: var(--color-espresso);
+  cursor: pointer;
+  text-transform: capitalize;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layerButtons {
+  display: flex;
+  gap: 2px;
+}
+
+.layerButtons button {
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.layerButtons button:hover {
+  border-color: var(--color-border-light);
+  color: var(--color-espresso);
+}
+
+.baseOpacity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+}
+
+.baseOpacity input {
+  flex: 1;
+  accent-color: var(--color-champagne-deep);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer > input {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+
+@media (max-width: 960px) {
+  .body {
+    grid-template-columns: 1fr;
+  }
+}

@@ -62,11 +62,17 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  enrollments   Enrollment[]
-  submissions   DesignSubmission[] @relation("StudentSubmissions")
-  reviews       DesignSubmission[] @relation("StaffReviews")
-  certificates  Certificate[]
-  activities    ActivityLog[]
+  enrollments  Enrollment[]
+  submissions  DesignSubmission[] @relation("StudentSubmissions")
+  reviews      DesignSubmission[] @relation("StaffReviews")
+  certificates Certificate[]
+  activities   ActivityLog[]
+
+  // RIXA garment design workspace
+  designs        Design[]
+  designAssets   DesignAsset[]
+  processingJobs ProcessingJob[]
+  customFabrics  FabricMaterial[]
 
   @@index([role])
 }
@@ -215,4 +221,257 @@ model ActivityLog {
   course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+}
+
+// =============================================================================
+// RIXA Garment Design Workspace
+// Upload -> AI 2D -> 2D editing -> approval -> AI 3D -> 3D materials -> export.
+// File binaries live in object storage (local dev adapter or Cloudflare R2);
+// PostgreSQL stores only metadata, relationships and object keys.
+// =============================================================================
+
+enum DesignStatus {
+  DRAFT
+  PROCESSING
+  COMPLETED
+}
+
+enum DesignStage {
+  UPLOADED
+  TWO_D_GENERATED
+  TWO_D_EDITING
+  TWO_D_APPROVED
+  THREE_D_GENERATED
+  THREE_D_EDITING
+}
+
+enum DesignAssetType {
+  ORIGINAL_SKETCH
+  REFERENCE_IMAGE
+  TWO_D_DESIGN
+  TECHNICAL_FLAT
+  THREE_D_MODEL
+  FABRIC_SWATCH
+  TEXTURE_MAP
+  EDITOR_DOCUMENT
+}
+
+enum DesignVersionStage {
+  ORIGINAL
+  TWO_D
+  THREE_D
+}
+
+enum ProcessingJobType {
+  SKETCH_TO_2D
+  EDIT_2D
+  GENERATE_3D
+  RETEXTURE_3D
+  FABRIC_TEXTURE
+}
+
+enum ProcessingJobStatus {
+  QUEUED
+  RUNNING
+  FINALIZING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+enum FabricVerificationStatus {
+  NOT_MEASURED
+  SUPPLIER_STATED
+  STAFF_VERIFIED
+  LAB_MEASURED
+}
+
+enum TextureMapType {
+  SWATCH
+  ALBEDO
+  NORMAL
+  ROUGHNESS
+  METALLIC
+  AMBIENT_OCCLUSION
+}
+
+model Design {
+  id                String       @id @default(cuid())
+  studentId         String
+  name              String
+  description       String?      @db.Text
+  status            DesignStatus @default(DRAFT)
+  currentStage      DesignStage  @default(UPLOADED)
+  originalAssetId   String?      @unique
+  approvedVersionId String?      @unique
+  // Explicit opt-in before an approved design may be considered for curated
+  // training datasets. Never inferred; defaults to false.
+  trainingConsent   Boolean      @default(false)
+  trainingConsentAt DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  student             User                       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  originalAsset       DesignAsset?               @relation("DesignOriginalAsset", fields: [originalAssetId], references: [id], onDelete: SetNull)
+  approvedVersion     DesignVersion?             @relation("DesignApprovedVersion", fields: [approvedVersionId], references: [id], onDelete: SetNull)
+  assets              DesignAsset[]              @relation("DesignAssets")
+  versions            DesignVersion[]            @relation("DesignVersions")
+  jobs                ProcessingJob[]
+  materialAssignments DesignMaterialAssignment[]
+
+  @@index([studentId, updatedAt])
+  @@index([studentId, status])
+}
+
+model DesignAsset {
+  id              String          @id @default(cuid())
+  designId        String?
+  ownerId         String
+  assetType       DesignAssetType
+  storageProvider String
+  objectKey       String          @unique
+  fileName        String
+  mimeType        String
+  fileSize        Int
+  width           Int?
+  height          Int?
+  checksum        String?
+  metadata        Json?
+  createdAt       DateTime        @default(now())
+
+  design           Design?                    @relation("DesignAssets", fields: [designId], references: [id], onDelete: Cascade)
+  owner            User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  originalOfDesign Design?                    @relation("DesignOriginalAsset")
+  versions         DesignVersion[]            @relation("VersionAsset")
+  editorVersions   DesignVersion[]            @relation("VersionEditorAsset")
+  fabricTextures   FabricTexture[]
+  materialTextures DesignMaterialAssignment[]
+
+  @@index([designId, assetType])
+  @@index([ownerId])
+}
+
+model DesignVersion {
+  id                 String             @id @default(cuid())
+  designId           String
+  versionNumber      Int
+  stage              DesignVersionStage
+  versionLabel       String
+  sourceVersionId    String?
+  assetId            String?
+  editorAssetId      String?
+  editDescription    String?            @db.Text
+  isAiGenerated      Boolean            @default(false)
+  generationMetadata Json?
+  createdAt          DateTime           @default(now())
+
+  design              Design                     @relation("DesignVersions", fields: [designId], references: [id], onDelete: Cascade)
+  sourceVersion       DesignVersion?             @relation("VersionLineage", fields: [sourceVersionId], references: [id], onDelete: SetNull)
+  derivedVersions     DesignVersion[]            @relation("VersionLineage")
+  asset               DesignAsset?               @relation("VersionAsset", fields: [assetId], references: [id], onDelete: SetNull)
+  editorAsset         DesignAsset?               @relation("VersionEditorAsset", fields: [editorAssetId], references: [id], onDelete: SetNull)
+  approvedForDesign   Design?                    @relation("DesignApprovedVersion")
+  materialAssignments DesignMaterialAssignment[]
+
+  @@unique([designId, versionNumber])
+  @@index([designId, stage])
+}
+
+model ProcessingJob {
+  id               String              @id @default(cuid())
+  designId         String?
+  fabricMaterialId String?
+  studentId        String
+  jobType          ProcessingJobType
+  provider         String
+  providerTaskId   String?
+  status           ProcessingJobStatus @default(QUEUED)
+  progress         Int                 @default(0)
+  sourceVersionId  String?
+  resultVersionId  String?
+  inputMetadata    Json?
+  outputMetadata   Json?
+  errorMessage     String?             @db.Text
+  startedAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  design         Design?         @relation(fields: [designId], references: [id], onDelete: Cascade)
+  fabricMaterial FabricMaterial? @relation(fields: [fabricMaterialId], references: [id], onDelete: Cascade)
+  student        User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([designId, status])
+}
+
+// Physical properties are nullable on purpose: null means "Not measured".
+// Never fill them with guessed values.
+model FabricMaterial {
+  id                 String                   @id @default(cuid())
+  name               String
+  category           String
+  composition        String?
+  weaveType          String?
+  knitType           String?
+  gsm                Float?
+  thicknessMm        Float?
+  stretch            String?
+  elasticity         String?
+  flexibility        String?
+  stiffness          String?
+  roughness          String?
+  surfaceTexture     String?
+  transparency       String?
+  drapeProperties    String?
+  shrinkage          String?
+  sourceInfo         String?                  @db.Text
+  verificationStatus FabricVerificationStatus @default(NOT_MEASURED)
+  // Real-time rendering defaults (colour, roughness, sheen...). These are
+  // visual presets for the 3D viewer, not physical measurements.
+  renderPreset       Json?
+  isSystem           Boolean                  @default(false)
+  createdById        String?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  createdBy   User?                      @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  textures    FabricTexture[]
+  assignments DesignMaterialAssignment[]
+  jobs        ProcessingJob[]
+
+  @@index([category])
+  @@index([createdById])
+}
+
+model FabricTexture {
+  id               String         @id @default(cuid())
+  fabricMaterialId String
+  assetId          String
+  mapType          TextureMapType
+  metadata         Json?
+  createdAt        DateTime       @default(now())
+
+  fabricMaterial FabricMaterial @relation(fields: [fabricMaterialId], references: [id], onDelete: Cascade)
+  asset          DesignAsset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([fabricMaterialId, mapType])
+}
+
+model DesignMaterialAssignment {
+  id                 String   @id @default(cuid())
+  designId           String
+  versionId          String
+  fabricMaterialId   String?
+  assetId            String?
+  materialProperties Json
+  createdAt          DateTime @default(now())
+
+  design         Design          @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version        DesignVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  fabricMaterial FabricMaterial? @relation(fields: [fabricMaterialId], references: [id], onDelete: SetNull)
+  asset          DesignAsset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([designId])
+  @@index([versionId])
 }
