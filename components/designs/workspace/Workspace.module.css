@@ -180,6 +180,21 @@
   color: var(--color-champagne-deep);
 }
 
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .sideColumn {
   display: flex;
   flex-direction: column;

@@ -16,8 +16,9 @@ import {
   RotateCcw,
   Save,
   Sparkles,
+  UploadCloud,
 } from 'lucide-react';
-import { apiJson } from '../client-api';
+import { apiJson, uploadFile } from '../client-api';
 import { VersionBadges } from './VersionHistory';
 import {
   DEFAULT_MATERIAL_SETTINGS,
@@ -51,6 +52,33 @@ function Slider({ label, value, min, max, step, onChange, format = (v) => v.toFi
         <span className={ws.sliderValue}>{format(value)}</span>
       </div>
     </div>
+  );
+}
+
+function ImportGlbButton({ onFile, disabled, className = styles.btn, label = 'Import .GLB Model' }) {
+  const inputRef = useRef(null);
+  return (
+    <>
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".glb,model/gltf-binary"
+        style={{ display: 'none' }}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) onFile(file);
+        }}
+      />
+      <button
+        type="button"
+        className={className}
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+      >
+        <UploadCloud size={14} /> {label}
+      </button>
+    </>
   );
 }
 
@@ -146,8 +174,10 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
       } else if (final?.status === 'FAILED') {
         setMessage({ type: 'error', text: final.errorMessage || 'The 3D job failed.' });
       }
+      return final;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
+      return null;
     } finally {
       setBusy(false);
     }
@@ -160,6 +190,33 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
     );
   }
 
+  async function importGlb(file) {
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setMessage({ type: 'error', text: 'Please select a binary glTF (.glb) 3D file.' });
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    try {
+      const upload = uploadFile(file, 'THREE_D_MODEL');
+      const uploadToken = await upload.promise;
+      const { version } = await apiJson(`/api/designs/${design.id}/import-3d`, {
+        method: 'POST',
+        body: {
+          uploadToken,
+          description: `Imported 3D garment model (${file.name}).`,
+        },
+      });
+      await refreshDesign();
+      if (version?.id) setSelectedId(version.id);
+      setMessage({ type: 'ok', text: `Imported ${file.name} as a new 3D version.` });
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message || 'Could not import this GLB file.' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function retexture(event) {
     event.preventDefault();
     startJob(
@@ -169,7 +226,9 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
           body: { sourceVersionId: selected.id, instruction: instruction.trim() },
         }),
       'AI retexture saved as a new 3D version. Geometry is unchanged.'
-    ).then(() => setInstruction(''));
+    ).then((final) => {
+      if (final?.status === 'SUCCEEDED') setInstruction('');
+    });
   }
 
   async function saveMaterial() {
@@ -265,9 +324,12 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
               <label className={styles.label} htmlFor="texture-prompt">Texture guidance (optional)</label>
               <textarea id="texture-prompt" className={styles.textarea} value={texturePrompt} maxLength={800} onChange={(e) => setTexturePrompt(e.target.value)} placeholder="e.g. soft matte cotton, ivory with gold border" />
             </div>
-            <button type="button" className={styles.btnPrimary} disabled={!approved || !ai.threeD.ready || busy || jobRunning} onClick={generate3d}>
-              <Sparkles size={14} /> Proceed to 3D Conversion
-            </button>
+            <div className={ws.actionRow}>
+              <button type="button" className={styles.btnPrimary} disabled={!approved || !ai.threeD.ready || busy || jobRunning} onClick={generate3d}>
+                <Sparkles size={14} /> Proceed to 3D Conversion
+              </button>
+              <ImportGlbButton onFile={importGlb} disabled={busy || jobRunning} />
+            </div>
             {message ? (
               <div className={message.type === 'error' ? styles.bannerError : styles.bannerOk}>
                 {message.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
@@ -312,7 +374,17 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
             <button type="button" className={styles.iconBtn} onClick={() => viewerRef.current?.toggleFullscreen()} title="Fullscreen" aria-label="Fullscreen">
               <Expand size={15} />
             </button>
-            <button type="button" className={styles.iconBtn} onClick={() => download(viewerRef.current.screenshot(), `${design.name}-3d.png`)} title="Save PNG snapshot" aria-label="Save PNG snapshot" disabled={viewerStatus?.status !== 'ready'}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => {
+                const shot = viewerRef.current?.screenshot?.();
+                if (shot) download(shot, `${design.name}-3d.png`);
+              }}
+              title="Save PNG snapshot"
+              aria-label="Save PNG snapshot"
+              disabled={viewerStatus?.status !== 'ready'}
+            >
               <Camera size={15} />
             </button>
           </div>
@@ -340,7 +412,10 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
         ) : null}
 
         <div className={ws.panel}>
-          <span className={ws.panelTitle}><Box size={15} /> 3D Versions</span>
+          <div className={ws.panelHead}>
+            <span className={ws.panelTitle}><Box size={15} /> 3D Versions</span>
+            <ImportGlbButton onFile={importGlb} disabled={busy || jobRunning} className={`${styles.btn} ${styles.btnSmall}`} label="Import .GLB" />
+          </div>
           <div className={ws.miniVersions} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {versions3d.map((version) => (
               <button key={version.id} type="button" className={version.id === selectedId ? ws.miniVersionActive : ws.miniVersion} style={{ gridTemplateColumns: '1fr' }} onClick={() => setSelectedId(version.id)}>
@@ -457,7 +532,15 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
           <button type="button" className={styles.btn} onClick={exportWithMaterials} disabled={viewerStatus?.status !== 'ready'}>
             <Download size={14} /> GLB with current materials
           </button>
-          <button type="button" className={styles.btn} onClick={() => download(viewerRef.current.screenshot(), `${design.name}-3d.png`)} disabled={viewerStatus?.status !== 'ready'}>
+          <button
+            type="button"
+            className={styles.btn}
+            onClick={() => {
+              const shot = viewerRef.current?.screenshot?.();
+              if (shot) download(shot, `${design.name}-3d.png`);
+            }}
+            disabled={viewerStatus?.status !== 'ready'}
+          >
             <Camera size={14} /> PNG snapshot
           </button>
         </div>

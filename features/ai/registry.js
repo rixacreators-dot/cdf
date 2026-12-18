@@ -1,5 +1,6 @@
 import { openAiImageProvider } from '@/features/ai/providers/openai-image-provider';
 import { meshyProvider } from '@/features/ai/providers/meshy-provider';
+import { sculpt3dProvider } from '@/features/ai/providers/sculpt-3d-provider';
 
 /**
  * Provider registry. Each capability resolves to one provider chosen by
@@ -7,10 +8,10 @@ import { meshyProvider } from '@/features/ai/providers/meshy-provider';
  * design workflow, API routes or UI.
  *
  *   AI_2D_PROVIDER       sketch-to-2D + 2D image edits + fabric textures (default: openai)
- *   AI_3D_PROVIDER       garment image-to-3D + 3D retexturing          (default: meshy)
+ *   AI_3D_PROVIDER       auto (meshy if MESHY_API_KEY set, else RIXA 3D sculpt), meshy, or sculpt
  */
 const IMAGE_PROVIDERS = { openai: openAiImageProvider };
-const MODEL_PROVIDERS = { meshy: meshyProvider };
+const MODEL_PROVIDERS = { meshy: meshyProvider, sculpt: sculpt3dProvider };
 
 export function getImageProvider() {
   const id = (process.env.AI_2D_PROVIDER || 'openai').trim().toLowerCase();
@@ -18,7 +19,10 @@ export function getImageProvider() {
 }
 
 export function getModelProvider() {
-  const id = (process.env.AI_3D_PROVIDER || 'meshy').trim().toLowerCase();
+  const id = (process.env.AI_3D_PROVIDER || 'auto').trim().toLowerCase();
+  if (id === 'auto') {
+    return meshyProvider.isConfigured() ? meshyProvider : sculpt3dProvider;
+  }
   return MODEL_PROVIDERS[id] || null;
 }
 
@@ -41,7 +45,7 @@ function describe(provider, capabilityLabel, envName) {
     missing,
     message:
       missing.length === 0
-        ? `${provider.label} is configured.`
+        ? `${provider.label} is ready.`
         : `${capabilityLabel} needs configuration: set ${missing.join(', ')} on the server.`,
   };
 }
@@ -52,7 +56,7 @@ function describe(provider, capabilityLabel, envName) {
 export function getAiStatus() {
   return {
     twoD: describe(getImageProvider(), 'AI 2D generation & editing', 'AI_2D_PROVIDER'),
-    threeD: describe(getModelProvider(), 'AI 3D garment generation', 'AI_3D_PROVIDER'),
+    threeD: describe(getModelProvider(), '3D garment generation', 'AI_3D_PROVIDER'),
     analysis: {
       ready: false,
       provider: null,

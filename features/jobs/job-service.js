@@ -278,6 +278,8 @@ export async function startModelJob({ user, design, jobType, sourceVersion, inpu
   await assertNoActiveJobForDesign(design.id);
 
   const sourceBuffer = await readAssetBuffer(sourceVersion.asset);
+  const safetyIdentifier = createHash('sha256').update(`rixa:${user.id}`).digest('hex');
+
   let created;
   if (jobType === 'GENERATE_3D') {
     created = await provider.createImageTo3dTask({
@@ -289,7 +291,80 @@ export async function startModelJob({ user, design, jobType, sourceVersion, inpu
     created = await provider.createRetextureTask({
       modelBuffer: sourceBuffer,
       texturePrompt: input.instruction,
+      safetyIdentifier,
     });
+  }
+
+  // Built-in / synchronous providers (e.g. RIXA 3D sculpt) return the GLB immediately.
+  if (created.immediateBuffer) {
+    const geometry = inspectGlb(created.immediateBuffer);
+    const job = await prisma.processingJob.create({
+      data: {
+        designId: design.id,
+        studentId: user.id,
+        jobType,
+        provider: provider.id,
+        status: 'FINALIZING',
+        startedAt: new Date(),
+        progress: 90,
+        sourceVersionId: sourceVersion.id,
+        inputMetadata: { ...input, providerRequest: created.request },
+      },
+    });
+
+    try {
+      const asset = await storeGeneratedAsset({
+        ownerId: user.id,
+        designId: design.id,
+        assetType: 'THREE_D_MODEL',
+        buffer: created.immediateBuffer,
+        mimeType: 'model/gltf-binary',
+        fileName: jobType === 'RETEXTURE_3D' ? 'garment-retextured.glb' : 'garment.glb',
+        metadata: { jobId: job.id, geometry },
+      });
+      const label = await nextStageLabel(design.id, 'THREE_D');
+      const version = await createDesignVersion({
+        designId: design.id,
+        stage: 'THREE_D',
+        versionLabel: jobType === 'RETEXTURE_3D' ? `${label} - AI retexture` : label,
+        sourceVersionId: sourceVersion.id,
+        assetId: asset.id,
+        isAiGenerated: true,
+        editDescription:
+          jobType === 'RETEXTURE_3D'
+            ? `AI retexture (surface appearance only, geometry unchanged): ${String(input.instruction).slice(0, 500)}`
+            : '3D garment generated from the approved 2D design.',
+        generationMetadata: {
+          jobId: job.id,
+          provider: provider.id,
+          providerRequest: created.request || null,
+          texturePrompt: input.texturePrompt || input.instruction || null,
+          geometry,
+          geometryChanged: jobType !== 'RETEXTURE_3D',
+        },
+      });
+      const completed = await prisma.processingJob.update({
+        where: { id: job.id },
+        data: {
+          status: 'SUCCEEDED',
+          progress: 100,
+          completedAt: new Date(),
+          resultVersionId: version.id,
+          outputMetadata: { assetId: asset.id, geometry },
+        },
+      });
+      await prisma.design.update({
+        where: { id: design.id },
+        data: {
+          currentStage: jobType === 'RETEXTURE_3D' ? 'THREE_D_EDITING' : 'THREE_D_GENERATED',
+        },
+      });
+      await recomputeDesignStatus(design.id);
+      return completed;
+    } catch (error) {
+      await failJob(job.id, error);
+      throw error;
+    }
   }
 
   const job = await prisma.processingJob.create({

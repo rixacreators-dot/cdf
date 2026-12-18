@@ -1,3 +1,12 @@
+import dns from 'node:dns';
+
+// Avoid dual-stack IPv6 connect timeouts in Windows / containerized runtimes.
+try {
+  dns.setDefaultResultOrder('ipv4first');
+} catch {
+  // Ignore on runtimes where DNS ordering cannot be changed.
+}
+
 /**
  * Small fetch helpers shared by AI providers: hard timeouts, bounded retries
  * for transient failures (429 / 5xx / network), and error messages that never

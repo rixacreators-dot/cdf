@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getStorageAdapter, getStorageAdapterFor } from '@/features/storage';
 import { verifyUploadToken } from '@/features/storage/upload-tokens';
 import {
+  inspectGlb,
   inspectImage,
   inspectJsonDocument,
 } from '@/features/storage/file-inspection';
@@ -87,10 +88,16 @@ export async function verifyCompletedUpload({ user, uploadToken, expectedPurpose
   const buffer = await storage.getObject(token.key);
   let details;
   try {
-    details =
-      purpose.kind === 'json' ? inspectJsonDocument(buffer) : inspectImage(buffer);
-    if (!purpose.mimeTypes.includes(details.mimeType)) {
-      throw new Error('This file type is not allowed here.');
+    if (purpose.kind === 'json') {
+      details = inspectJsonDocument(buffer);
+    } else if (purpose.kind === 'glb') {
+      const geometry = inspectGlb(buffer);
+      details = { mimeType: 'model/gltf-binary', geometry };
+    } else {
+      details = inspectImage(buffer);
+      if (!purpose.mimeTypes.includes(details.mimeType)) {
+        throw new Error('This file type is not allowed here.');
+      }
     }
   } catch (error) {
     await storage.deleteObject(token.key);
@@ -105,6 +112,7 @@ export async function verifyCompletedUpload({ user, uploadToken, expectedPurpose
     fileSize: head.size,
     width: details.width ?? null,
     height: details.height ?? null,
+    geometry: details.geometry ?? null,
     buffer,
   };
 }

@@ -38,9 +38,12 @@ class ViewerErrorBoundary extends Component {
 
 function LoadingIndicator() {
   const { progress } = useProgress();
+  const pct = Math.min(100, Math.max(0, Math.round(progress)));
   return (
     <Html center>
-      <div className={vs.loading}>Loading 3D model&hellip; {Math.round(progress)}%</div>
+      <div className={vs.loading}>
+        {pct > 0 ? `Loading 3D model\u2026 ${pct}%` : 'Loading 3D model\u2026'}
+      </div>
     </Html>
   );
 }

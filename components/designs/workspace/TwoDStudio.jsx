@@ -98,8 +98,10 @@ export default function TwoDStudio({ design, fabrics, ai, activeJob, trackJob, r
       } else if (final?.status === 'FAILED') {
         setMessage({ type: 'error', text: final.errorMessage || 'The AI job failed.' });
       }
+      return final;
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
+      return null;
     } finally {
       setBusy(false);
     }
@@ -130,7 +132,9 @@ export default function TwoDStudio({ design, fabrics, ai, activeJob, trackJob, r
         method: 'POST',
         body: { sourceVersionId: selected.id, instruction: instruction.trim() },
       })
-    ).then(() => setInstruction(''));
+    ).then((final) => {
+      if (final?.status === 'SUCCEEDED') setInstruction('');
+    });
   }
 
   async function saveManual({ imageBlob, docBlob, description }) {

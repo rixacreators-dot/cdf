@@ -35,13 +35,17 @@ export function uploadFile(file, purpose, { onProgress } = {}) {
   let xhr = null;
   let aborted = false;
 
+  const resolvedType =
+    file.type ||
+    (file.name?.toLowerCase().endsWith('.glb') ? 'model/gltf-binary' : 'application/octet-stream');
+
   const promise = (async () => {
     const { uploadToken, upload } = await apiJson('/api/designs/uploads', {
       method: 'POST',
       body: {
         purpose,
         fileName: file.name || `${purpose.toLowerCase()}.bin`,
-        contentType: file.type,
+        contentType: resolvedType,
         size: file.size,
       },
     });
