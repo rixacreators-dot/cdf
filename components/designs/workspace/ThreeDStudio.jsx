@@ -55,14 +55,14 @@ function Slider({ label, value, min, max, step, onChange, format = (v) => v.toFi
   );
 }
 
-function ImportGlbButton({ onFile, disabled, className = styles.btn, label = 'Import .GLB Model' }) {
+function ImportGlbButton({ onFile, disabled, className = styles.btn, label = 'Import 3D Model' }) {
   const inputRef = useRef(null);
   return (
     <>
       <input
         ref={inputRef}
         type="file"
-        accept=".glb,model/gltf-binary"
+        accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
         style={{ display: 'none' }}
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -191,8 +191,9 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
   }
 
   async function importGlb(file) {
-    if (!file.name.toLowerCase().endsWith('.glb')) {
-      setMessage({ type: 'error', text: 'Please select a binary glTF (.glb) 3D file.' });
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.glb') && !lowerName.endsWith('.gltf')) {
+      setMessage({ type: 'error', text: 'Please select a binary GLB (.glb) or glTF (.gltf) 3D file.' });
       return;
     }
     setBusy(true);
@@ -211,7 +212,7 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
       if (version?.id) setSelectedId(version.id);
       setMessage({ type: 'ok', text: `Imported ${file.name} as a new 3D version.` });
     } catch (error) {
-      setMessage({ type: 'error', text: error.message || 'Could not import this GLB file.' });
+      setMessage({ type: 'error', text: error.message || 'Could not import this 3D model file.' });
     } finally {
       setBusy(false);
     }

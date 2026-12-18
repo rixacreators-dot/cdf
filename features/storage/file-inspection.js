@@ -169,6 +169,48 @@ export function inspectGlb(buffer) {
   };
 }
 
+/**
+ * Validates a glTF 2.0 JSON (.gltf) file and confirms it has mesh geometry.
+ */
+export function inspectGltfJson(buffer, { maxBytes = 50 * 1024 * 1024 } = {}) {
+  if (!buffer || buffer.length === 0 || buffer.length > maxBytes) {
+    throw new Error('The glTF 3D model file is empty or exceeds size limits.');
+  }
+  let gltf;
+  try {
+    gltf = JSON.parse(buffer.toString('utf8'));
+  } catch {
+    throw new Error('The 3D model is not a valid glTF JSON (.gltf) or binary GLB (.glb) file.');
+  }
+  if (!gltf || typeof gltf !== 'object' || !gltf.asset?.version) {
+    throw new Error('The file is missing a valid glTF 2.0 asset header.');
+  }
+  const meshes = Array.isArray(gltf.meshes) ? gltf.meshes : [];
+  const accessors = Array.isArray(gltf.accessors) ? gltf.accessors : [];
+  let primitiveCount = 0;
+  let vertexCount = 0;
+  for (const mesh of meshes) {
+    for (const primitive of mesh.primitives || []) {
+      const positionIndex = primitive.attributes?.POSITION;
+      if (typeof positionIndex === 'number' && accessors[positionIndex]) {
+        primitiveCount += 1;
+        vertexCount += accessors[positionIndex].count || 0;
+      }
+    }
+  }
+  if (primitiveCount === 0 || vertexCount === 0) {
+    throw new Error('The glTF 3D model contains no mesh geometry.');
+  }
+  return {
+    meshCount: meshes.length,
+    primitiveCount,
+    vertexCount,
+    materialCount: Array.isArray(gltf.materials) ? gltf.materials.length : 0,
+    textureCount: Array.isArray(gltf.textures) ? gltf.textures.length : 0,
+    generator: gltf.asset?.generator || null,
+  };
+}
+
 export function inspectJsonDocument(buffer, { maxBytes = 5 * 1024 * 1024 } = {}) {
   if (!buffer || buffer.length === 0 || buffer.length > maxBytes) {
     throw new Error('The editor document is empty or too large.');

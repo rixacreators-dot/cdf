@@ -37,7 +37,11 @@ export function uploadFile(file, purpose, { onProgress } = {}) {
 
   const resolvedType =
     file.type ||
-    (file.name?.toLowerCase().endsWith('.glb') ? 'model/gltf-binary' : 'application/octet-stream');
+    (file.name?.toLowerCase().endsWith('.glb')
+      ? 'model/gltf-binary'
+      : file.name?.toLowerCase().endsWith('.gltf')
+        ? 'model/gltf+json'
+        : 'application/octet-stream');
 
   const promise = (async () => {
     const { uploadToken, upload } = await apiJson('/api/designs/uploads', {
@@ -54,9 +58,11 @@ export function uploadFile(file, purpose, { onProgress } = {}) {
     await new Promise((resolve, reject) => {
       xhr = new XMLHttpRequest();
       xhr.open(upload.method, upload.url);
-      Object.entries(upload.headers || {}).forEach(([key, value]) =>
-        xhr.setRequestHeader(key, value)
-      );
+      if (!upload.formFields) {
+        Object.entries(upload.headers || {}).forEach(([key, value]) =>
+          xhr.setRequestHeader(key, value)
+        );
+      }
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && onProgress) {
           onProgress(Math.round((event.loaded / event.total) * 100));
@@ -67,16 +73,43 @@ export function uploadFile(file, purpose, { onProgress } = {}) {
         else {
           let message = `Upload failed (${xhr.status}).`;
           try {
-            message = JSON.parse(xhr.responseText).error || message;
+            const parsed = JSON.parse(xhr.responseText);
+            message =
+              parsed?.error?.message ||
+              (typeof parsed?.error === 'string' ? parsed.error : '') ||
+              parsed?.message ||
+              message;
           } catch {
-            /* non-JSON body (e.g. R2 XML) */
+            /* non-JSON body */
+          }
+          const lower = String(message).toLowerCase();
+          if (
+            lower.includes('file size too large') ||
+            lower.includes('maximum is') ||
+            xhr.status === 413
+          ) {
+            const mb = (file.size / 1048576).toFixed(1);
+            const limitMatch = String(message).match(/maximum is\s+(\d+)/i);
+            const maxMb = limitMatch
+              ? (Number(limitMatch[1]) / 1048576).toFixed(0)
+              : '10';
+            message = `This file (${mb} MB) exceeds Cloudinary's ${maxMb} MB per-file upload limit (free-plan accounts allow up to 10 MB). Compress the file below ${maxMb} MB or upgrade your Cloudinary plan.`;
           }
           reject(new Error(message));
         }
       };
       xhr.onerror = () => reject(new Error('Network error during upload.'));
       xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'));
-      xhr.send(file);
+      if (upload.formFields) {
+        const formData = new FormData();
+        Object.entries(upload.formFields).forEach(([key, value]) => {
+          formData.append(key, String(value));
+        });
+        formData.append('file', file);
+        xhr.send(formData);
+      } else {
+        xhr.send(file);
+      }
     });
     return uploadToken;
   })();

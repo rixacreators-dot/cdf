@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isDatabaseConfigured, prisma } from '@/lib/prisma';
-import { isR2Configured } from '@/lib/storage';
-import { getStorageStatus } from '@/features/storage';
+import { getStorageStatus, isCloudinaryConfigured } from '@/lib/storage';
 import { getAiStatus } from '@/features/ai/registry';
 
 export async function GET() {
@@ -33,9 +32,11 @@ export async function GET() {
     databaseReachable,
     schemaReady,
     authSecretConfigured,
-    r2Configured: isR2Configured(),
-    storageReady: storage.ready,
     storageProvider: storage.provider,
+    storageConfigured: storage.ready,
+    storageReady: storage.ready,
+    storageDurable: storage.durable,
+    cloudinaryConfigured: isCloudinaryConfigured(),
     ai2dReady: ai.twoD.ready,
     ai2dProvider: ai.twoD.provider,
     ai3dReady: ai.threeD.ready,

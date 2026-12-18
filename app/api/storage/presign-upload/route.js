@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { getTrustedSessionUser } from '@/features/authentication/guards';
 import { presignUploadSchema } from '@/features/authentication/validation';
 import { createPresignedUploadUrl } from '@/features/storage/r2-service';
-import { isR2Configured } from '@/lib/storage';
+import { getStorageAdapter, isR2Configured, resolveStorageSelection } from '@/lib/storage';
+import { buildStudentObjectKey, sanitizeDisplayFileName } from '@/features/storage/object-keys';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request) {
@@ -11,12 +12,10 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
 
-  if (!isR2Configured()) {
+  const selection = resolveStorageSelection();
+  if (!selection.provider) {
     return NextResponse.json(
-      {
-        error:
-          'Cloudflare R2 storage is not configured on this server. Add R2 credentials to enable media uploads.',
-      },
+      { error: selection.reason || 'Cloud storage is not configured on this server.' },
       { status: 503 }
     );
   }
@@ -63,18 +62,42 @@ export async function POST(request) {
   }
 
   try {
-    const presigned = await createPresignedUploadUrl({
-      userId: user.id,
-      assetKind,
-      filename,
+    if (selection.provider === 'r2' && isR2Configured()) {
+      const presigned = await createPresignedUploadUrl({
+        userId: user.id,
+        assetKind,
+        filename,
+        contentType,
+        sizeBytes,
+        submissionId,
+      });
+      return NextResponse.json(presigned);
+    }
+
+    const storage = getStorageAdapter();
+    const folder = submissionId ? `submissions/${submissionId}` : assetKind.toLowerCase();
+    const key = buildStudentObjectKey({ userId: user.id, folder, mimeType: contentType });
+    const safeName = sanitizeDisplayFileName(filename);
+    const target = await storage.createUploadTarget({
+      key,
       contentType,
-      sizeBytes,
-      submissionId,
+      size: sizeBytes,
+      uploadToken: '',
     });
-    return NextResponse.json(presigned);
+
+    return NextResponse.json({
+      uploadUrl: target.url,
+      method: target.method,
+      headers: target.headers,
+      formFields: target.formFields || null,
+      storageKey: key,
+      storageProvider: storage.provider,
+      fileName: safeName,
+      expiresInSeconds: 300,
+    });
   } catch (error) {
     return NextResponse.json(
-      { error: error.message || 'Failed to create presigned upload URL.' },
+      { error: error.message || 'Failed to prepare upload.' },
       { status: 400 }
     );
   }

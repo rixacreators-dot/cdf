@@ -37,9 +37,13 @@ export const POST = studentRoute(async ({ request, user, params }) => {
       storageProvider: upload.storageProvider,
       objectKey: upload.objectKey,
       fileName: upload.fileName,
-      mimeType: 'model/gltf-binary',
+      mimeType: upload.mimeType || 'model/gltf-binary',
       fileSize: upload.fileSize,
-      metadata: { imported: true, geometry: upload.geometry || null },
+      metadata: {
+        imported: true,
+        geometry: upload.geometry || null,
+        ...(upload.storageMetadata ? { storage: upload.storageMetadata } : {}),
+      },
     },
   });
 

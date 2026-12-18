@@ -23,6 +23,7 @@ const EXTENSION_BY_MIME = {
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
   'model/gltf-binary': 'glb',
+  'model/gltf+json': 'gltf',
   'application/json': 'json',
 };
 

@@ -226,7 +226,7 @@ model ActivityLog {
 // =============================================================================
 // RIXA Garment Design Workspace
 // Upload -> AI 2D -> 2D editing -> approval -> AI 3D -> 3D materials -> export.
-// File binaries live in object storage (local dev adapter or Cloudflare R2);
+// File binaries live in object storage (Cloudinary, local dev adapter, or future GCS/R2);
 // PostgreSQL stores only metadata, relationships and object keys.
 // =============================================================================
 

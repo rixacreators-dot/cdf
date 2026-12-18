@@ -51,7 +51,11 @@ export const POST = studentRoute(async ({ request, user }) => {
         fileSize: upload.fileSize,
         width: upload.width,
         height: upload.height,
-        metadata: { role: 'original', immutable: true },
+        metadata: {
+          role: 'original',
+          immutable: true,
+          ...(upload.storageMetadata ? { storage: upload.storageMetadata } : {}),
+        },
       },
     });
     return tx.design.update({

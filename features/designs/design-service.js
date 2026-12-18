@@ -4,6 +4,7 @@ import { getStorageAdapter, getStorageAdapterFor } from '@/features/storage';
 import { verifyUploadToken } from '@/features/storage/upload-tokens';
 import {
   inspectGlb,
+  inspectGltfJson,
   inspectImage,
   inspectJsonDocument,
 } from '@/features/storage/file-inspection';
@@ -91,8 +92,13 @@ export async function verifyCompletedUpload({ user, uploadToken, expectedPurpose
     if (purpose.kind === 'json') {
       details = inspectJsonDocument(buffer);
     } else if (purpose.kind === 'glb') {
-      const geometry = inspectGlb(buffer);
-      details = { mimeType: 'model/gltf-binary', geometry };
+      const isBinaryGlb =
+        buffer.length >= 4 && buffer.toString('ascii', 0, 4) === 'glTF';
+      const geometry = isBinaryGlb ? inspectGlb(buffer) : inspectGltfJson(buffer);
+      details = {
+        mimeType: isBinaryGlb ? 'model/gltf-binary' : 'model/gltf+json',
+        geometry,
+      };
     } else {
       details = inspectImage(buffer);
       if (!purpose.mimeTypes.includes(details.mimeType)) {
@@ -113,6 +119,7 @@ export async function verifyCompletedUpload({ user, uploadToken, expectedPurpose
     width: details.width ?? null,
     height: details.height ?? null,
     geometry: details.geometry ?? null,
+    storageMetadata: head.storageMetadata ?? null,
     buffer,
   };
 }
@@ -139,10 +146,17 @@ export async function storeGeneratedAsset({
     folder: folder || (designId ? `designs/${designId}` : 'fabrics'),
     mimeType,
   });
-  await storage.putObject(key, buffer, {
+  const putResult = await storage.putObject(key, buffer, {
     contentType: mimeType,
     metadata: { owner: ownerId, assetType },
   });
+  const combinedMetadata =
+    metadata || putResult?.storageMetadata
+      ? {
+          ...(metadata || {}),
+          ...(putResult?.storageMetadata ? { storage: putResult.storageMetadata } : {}),
+        }
+      : undefined;
   try {
     return await prisma.designAsset.create({
       data: {
@@ -156,7 +170,7 @@ export async function storeGeneratedAsset({
         fileSize: buffer.length,
         width,
         height,
-        metadata: metadata ?? undefined,
+        metadata: combinedMetadata,
       },
     });
   } catch (error) {

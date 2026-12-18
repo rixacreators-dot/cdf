@@ -11,7 +11,7 @@ export const UPLOAD_PURPOSES = {
   REFERENCE_IMAGE: { mimeTypes: IMAGE_MIME_TYPES, maxBytes: 20 * MB, folder: 'originals', kind: 'image' },
   TWO_D_DESIGN: { mimeTypes: ['image/png'], maxBytes: 25 * MB, folder: 'edits', kind: 'image' },
   THREE_D_MODEL: {
-    mimeTypes: ['model/gltf-binary', 'application/octet-stream'],
+    mimeTypes: ['model/gltf-binary', 'model/gltf+json', 'application/octet-stream'],
     maxBytes: 50 * MB,
     folder: 'models',
     kind: 'glb',

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getTrustedSessionUser } from '@/features/authentication/guards';
 import { createPresignedDownloadUrl } from '@/features/storage/r2-service';
-import { isR2Configured } from '@/lib/storage';
+import { getStorageAdapter, isR2Configured, resolveStorageSelection } from '@/lib/storage';
 import { prisma } from '@/lib/prisma';
 
 const downloadRequestSchema = z.object({
@@ -15,9 +15,10 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
   }
 
-  if (!isR2Configured()) {
+  const selection = resolveStorageSelection();
+  if (!selection.provider && !isR2Configured()) {
     return NextResponse.json(
-      { error: 'Cloudflare R2 storage is not configured on this server.' },
+      { error: selection.reason || 'Cloud storage is not configured on this server.' },
       { status: 503 }
     );
   }
@@ -71,8 +72,21 @@ export async function POST(request) {
   }
 
   try {
-    const result = await createPresignedDownloadUrl({ storageKey });
-    return NextResponse.json(result);
+    if (selection.provider === 'r2' || (!selection.provider && isR2Configured())) {
+      const result = await createPresignedDownloadUrl({ storageKey });
+      return NextResponse.json(result);
+    }
+    const storage = getStorageAdapter();
+    if (storage.supportsDirectReadUrls) {
+      const downloadUrl = await storage.createReadUrl(storageKey, {
+        downloadName: storageKey.split('/').pop() || 'rixa-file',
+      });
+      return NextResponse.json({ downloadUrl, expiresInSeconds: 300 });
+    }
+    return NextResponse.json(
+      { error: 'Direct download URLs are unavailable for local development storage.' },
+      { status: 400 }
+    );
   } catch {
     return NextResponse.json(
       { error: 'Unable to generate download URL.' },
