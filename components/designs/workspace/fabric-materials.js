@@ -130,6 +130,7 @@ export function swatchStyle(fabric) {
 }
 
 const textureLoader = typeof window !== 'undefined' ? new TextureLoader() : null;
+if (textureLoader) textureLoader.setCrossOrigin('anonymous');
 const loadedTextureCache = new Map();
 
 function loadTexture(url, isColor) {

@@ -54,9 +54,22 @@ function describe(provider, capabilityLabel, envName) {
  * Safe-to-render configuration status (never includes secret values).
  */
 export function getAiStatus() {
+  const twoD = describe(getImageProvider(), 'AI 2D generation & editing', 'AI_2D_PROVIDER');
+  const modelProvider = getModelProvider();
+  const threeDBase = describe(modelProvider, '3D garment generation', 'AI_3D_PROVIDER');
+  const retextureReady =
+    threeDBase.ready &&
+    (modelProvider?.id !== 'sculpt' || openAiImageProvider.isConfigured());
+
   return {
-    twoD: describe(getImageProvider(), 'AI 2D generation & editing', 'AI_2D_PROVIDER'),
-    threeD: describe(getModelProvider(), '3D garment generation', 'AI_3D_PROVIDER'),
+    twoD,
+    threeD: {
+      ...threeDBase,
+      retextureReady,
+      retextureMessage: retextureReady
+        ? threeDBase.message
+        : 'AI 3D retexturing needs OPENAI_API_KEY (or MESHY_API_KEY) configured on the server.',
+    },
     analysis: {
       ready: false,
       provider: null,

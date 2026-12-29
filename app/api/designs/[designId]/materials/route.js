@@ -6,6 +6,7 @@ import {
   createDesignVersion,
   HttpError,
   nextStageLabel,
+  recomputeDesignStatus,
   requireOwnedDesign,
   requireOwnedVersion,
 } from '@/features/designs/design-service';
@@ -85,5 +86,6 @@ export const POST = studentRoute(async ({ request, user, params }) => {
     where: { id: design.id },
     data: { currentStage: 'THREE_D_EDITING' },
   });
+  await recomputeDesignStatus(design.id);
   return NextResponse.json({ version: { id: version.id } }, { status: 201 });
 });

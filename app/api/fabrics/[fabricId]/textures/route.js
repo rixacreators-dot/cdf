@@ -30,6 +30,7 @@ export const POST = studentRoute(async ({ request, user, params }) => {
       fileSize: upload.fileSize,
       width: upload.width,
       height: upload.height,
+      metadata: upload.storageMetadata ? { storage: upload.storageMetadata } : undefined,
     },
   });
   const texture = await prisma.fabricTexture.create({

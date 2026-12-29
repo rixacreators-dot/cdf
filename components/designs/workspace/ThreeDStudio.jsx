@@ -171,8 +171,6 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
       if (final?.status === 'SUCCEEDED' && final.resultVersionId) {
         setSelectedId(final.resultVersionId);
         setMessage({ type: 'ok', text: successText });
-      } else if (final?.status === 'FAILED') {
-        setMessage({ type: 'error', text: final.errorMessage || 'The 3D job failed.' });
       }
       return final;
     } catch (error) {
@@ -502,10 +500,10 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
 
         <form className={ws.panel} onSubmit={retexture}>
           <span className={ws.panelTitle}><Sparkles size={15} /> AI Retexture</span>
-          {!ai.threeD.ready ? (
-            <div className={styles.bannerWarn}><AlertCircle size={16} /><span>{ai.threeD.message}</span></div>
+          {!(ai.threeD.retextureReady ?? ai.threeD.ready) ? (
+            <div className={styles.bannerWarn}><AlertCircle size={16} /><span>{ai.threeD.retextureMessage || ai.threeD.message}</span></div>
           ) : null}
-          <textarea className={styles.textarea} value={instruction} maxLength={800} onChange={(e) => setInstruction(e.target.value)} placeholder="Describe the new surface appearance" aria-label="AI retexture instruction" disabled={!ai.threeD.ready} />
+          <textarea className={styles.textarea} value={instruction} maxLength={800} onChange={(e) => setInstruction(e.target.value)} placeholder="Describe the new surface appearance" aria-label="AI retexture instruction" disabled={!(ai.threeD.retextureReady ?? ai.threeD.ready)} />
           <div className={ws.chips}>
             {RETEXTURE_EXAMPLES.map((example) => (
               <button key={example} type="button" className={ws.chip} onClick={() => setInstruction(example)}>{example}</button>
@@ -520,7 +518,7 @@ export default function ThreeDStudio({ design, fabrics, ai, activeJob, trackJob,
               </span>
             </div>
           ) : null}
-          <button type="submit" className={styles.btnPrimary} disabled={!ai.threeD.ready || busy || jobRunning || instruction.trim().length < 3}>
+          <button type="submit" className={styles.btnPrimary} disabled={!(ai.threeD.retextureReady ?? ai.threeD.ready) || busy || jobRunning || instruction.trim().length < 3}>
             <Sparkles size={14} /> Apply AI Retexture
           </button>
         </form>

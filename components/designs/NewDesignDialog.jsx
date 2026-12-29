@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ImagePlus, UploadCloud } from 'lucide-react';
 import Dialog from './Dialog';
-import { apiJson, IMAGE_TYPES, uploadFile } from './client-api';
+import { apiJson, IMAGE_TYPES, resolveImageMime, uploadFile } from './client-api';
 import styles from './Designs.module.css';
 
 const MAX_MB = 20;
@@ -23,7 +23,7 @@ const SOURCE_OPTIONS = [
 ];
 
 function validateFile(file) {
-  if (!IMAGE_TYPES.includes(file.type)) {
+  if (!IMAGE_TYPES.includes(resolveImageMime(file))) {
     return 'Please choose a PNG, JPG or WebP image.';
   }
   if (file.size > MAX_MB * 1024 * 1024) {

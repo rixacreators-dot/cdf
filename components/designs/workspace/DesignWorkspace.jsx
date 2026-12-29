@@ -15,6 +15,7 @@ import {
   Palette,
   PenTool,
   Settings,
+  X,
 } from 'lucide-react';
 import { apiJson, formatDateTime, pollJob } from '../client-api';
 import Dialog from '../Dialog';
@@ -71,7 +72,7 @@ function Stepper({ stage }) {
   );
 }
 
-export function JobStatus({ job }) {
+export function JobStatus({ job, onDismiss }) {
   if (!job) return null;
   const active = ACTIVE.includes(job.status);
   return (
@@ -82,6 +83,18 @@ export function JobStatus({ job }) {
         <span className={styles.muted}>
           {active ? `${job.status.toLowerCase()} · ${job.progress}%` : job.status.toLowerCase()}
         </span>
+        {!active && onDismiss ? (
+          <button
+            type="button"
+            className={styles.iconBtn}
+            style={{ marginLeft: 'auto', width: 26, height: 26 }}
+            onClick={onDismiss}
+            aria-label="Dismiss status"
+            title="Dismiss"
+          >
+            <X size={14} />
+          </button>
+        ) : null}
       </div>
       {active ? (
         <div className={styles.progressTrack}>
@@ -297,6 +310,8 @@ export default function DesignWorkspace({
     return fresh;
   }, []);
 
+  const clearJob = useCallback(() => setActiveJob(null), []);
+
   /**
    * Follows a processing job to completion, then reloads the design.
    * Resolves with the final job.
@@ -308,7 +323,9 @@ export default function DesignWorkspace({
       pollingRef.current = controller;
       setActiveJob(job);
       try {
-        const final = await pollJob(job.id, { onUpdate: setActiveJob, signal: controller.signal });
+        const final = ['SUCCEEDED', 'FAILED', 'CANCELED'].includes(job.status)
+          ? job
+          : await pollJob(job.id, { onUpdate: setActiveJob, signal: controller.signal });
         await Promise.all([refreshDesign(), job.jobType === 'FABRIC_TEXTURE' ? refreshFabrics() : null]);
         return final;
       } catch (error) {
@@ -367,7 +384,7 @@ export default function DesignWorkspace({
 
       <Stepper stage={design.currentStage} />
 
-      {activeJob ? <JobStatus job={activeJob} /> : null}
+      {activeJob ? <JobStatus job={activeJob} onDismiss={clearJob} /> : null}
 
       <nav className={ws.tabs} role="tablist" aria-label="Design workspace sections">
         {TABS.map(({ key, label, icon: Icon }) => (

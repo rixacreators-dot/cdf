@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, Plus, Search, Sparkles, Trash2, UploadCloud } from 'lucide-react';
-import { apiJson, IMAGE_TYPES, uploadFile } from '../client-api';
+import { apiJson, IMAGE_TYPES, resolveImageMime, uploadFile } from '../client-api';
 import Dialog from '../Dialog';
 import { swatchStyle } from './fabric-materials';
 import styles from '../Designs.module.css';
@@ -155,7 +155,7 @@ export default function FabricLibrary({ fabrics, ai, refreshFabrics, trackJob, a
 
   async function uploadTexture(file) {
     if (!file || !selected) return;
-    if (!IMAGE_TYPES.includes(file.type)) {
+    if (!IMAGE_TYPES.includes(resolveImageMime(file))) {
       setMessage({ type: 'error', text: 'Please choose a PNG, JPG or WebP image.' });
       return;
     }
@@ -182,7 +182,6 @@ export default function FabricLibrary({ fabrics, ai, refreshFabrics, trackJob, a
       const { job } = await apiJson(`/api/fabrics/${selected.id}/generate-texture`, { method: 'POST' });
       const final = await trackJob(job);
       if (final?.status === 'SUCCEEDED') setMessage({ type: 'ok', text: 'AI texture generated and added as an albedo map.' });
-      else if (final?.status === 'FAILED') setMessage({ type: 'error', text: final.errorMessage });
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
     } finally {

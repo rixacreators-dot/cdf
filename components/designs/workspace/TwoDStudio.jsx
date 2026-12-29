@@ -95,8 +95,6 @@ export default function TwoDStudio({ design, fabrics, ai, activeJob, trackJob, r
         setSelectedId(final.resultVersionId);
         setLastResult({ versionId: final.resultVersionId, sourceVersionId: final.sourceVersionId, jobType: final.jobType });
         setMode('compare');
-      } else if (final?.status === 'FAILED') {
-        setMessage({ type: 'error', text: final.errorMessage || 'The AI job failed.' });
       }
       return final;
     } catch (error) {
@@ -192,6 +190,7 @@ export default function TwoDStudio({ design, fabrics, ai, activeJob, trackJob, r
       goTo('3d');
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
+    } finally {
       setBusy(false);
     }
   }

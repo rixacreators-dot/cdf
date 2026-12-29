@@ -24,19 +24,35 @@ export async function apiJson(url, { method = 'GET', body, signal } = {}) {
 
 export const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
+const IMAGE_EXT_MIME = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+};
+
+export function resolveImageMime(file) {
+  if (!file) return '';
+  if (file.type === 'image/jpg') return 'image/jpeg';
+  if (IMAGE_TYPES.includes(file.type)) return file.type;
+  const ext = file.name?.split('.').pop()?.toLowerCase() || '';
+  return IMAGE_EXT_MIME[ext] || file.type || '';
+}
+
 /**
  * Three-step upload used everywhere:
  *   1. POST /api/designs/uploads  -> signed upload token + target
- *   2. PUT bytes to the target (local dev route or presigned R2 URL)
+ *   2. PUT/POST bytes to the target (local dev route, Cloudinary, or presigned URL)
  *   3. caller sends the token to the endpoint that registers the file
- * Returns { uploadToken, promise, abort }.
+ * Returns { promise, abort }.
  */
 export function uploadFile(file, purpose, { onProgress } = {}) {
   let xhr = null;
   let aborted = false;
 
+  const imageMime = resolveImageMime(file);
   const resolvedType =
-    file.type ||
+    (IMAGE_TYPES.includes(imageMime) ? imageMime : file.type) ||
     (file.name?.toLowerCase().endsWith('.glb')
       ? 'model/gltf-binary'
       : file.name?.toLowerCase().endsWith('.gltf')
@@ -125,13 +141,23 @@ export function uploadFile(file, purpose, { onProgress } = {}) {
 
 /**
  * Polls a processing job until it reaches a final state.
+ * Tolerates brief transient network/gateway glitches without aborting active jobs.
  */
 export async function pollJob(jobId, { onUpdate, intervalMs = 3000, signal } = {}) {
+  let transientFailures = 0;
   for (;;) {
     if (signal?.aborted) throw new DOMException('Polling stopped', 'AbortError');
-    const { job } = await apiJson(`/api/jobs/${jobId}`, { signal });
-    onUpdate?.(job);
-    if (['SUCCEEDED', 'FAILED', 'CANCELED'].includes(job.status)) return job;
+    try {
+      const { job } = await apiJson(`/api/jobs/${jobId}`, { signal });
+      transientFailures = 0;
+      onUpdate?.(job);
+      if (['SUCCEEDED', 'FAILED', 'CANCELED'].includes(job.status)) return job;
+    } catch (error) {
+      if (error.name === 'AbortError') throw error;
+      const isTransient = !error.status || error.status >= 500 || error.status === 429;
+      transientFailures += 1;
+      if (!isTransient || transientFailures > 3) throw error;
+    }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
 }

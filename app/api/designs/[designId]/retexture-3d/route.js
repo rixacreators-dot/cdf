@@ -9,7 +9,7 @@ import {
 } from '@/features/designs/design-service';
 import { startModelJob } from '@/features/jobs/job-service';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const schema = z.object({
   sourceVersionId: z.string().min(1),

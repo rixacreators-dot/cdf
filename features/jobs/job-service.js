@@ -39,7 +39,12 @@ export async function assertAiRateLimit(studentId, jobType) {
   const since = new Date(Date.now() - 60 * 60 * 1000);
   const [recent, active] = await Promise.all([
     prisma.processingJob.count({
-      where: { studentId, jobType: { in: group }, createdAt: { gte: since } },
+      where: {
+        studentId,
+        jobType: { in: group },
+        status: { notIn: ['FAILED', 'CANCELED'] },
+        createdAt: { gte: since },
+      },
     }),
     prisma.processingJob.count({
       where: { studentId, jobType: { in: group }, status: { in: ACTIVE_JOB_STATUSES } },
@@ -281,18 +286,25 @@ export async function startModelJob({ user, design, jobType, sourceVersion, inpu
   const safetyIdentifier = createHash('sha256').update(`rixa:${user.id}`).digest('hex');
 
   let created;
-  if (jobType === 'GENERATE_3D') {
-    created = await provider.createImageTo3dTask({
-      imageBuffer: sourceBuffer,
-      imageMimeType: sourceVersion.asset.mimeType,
-      texturePrompt: input.texturePrompt || null,
-    });
-  } else {
-    created = await provider.createRetextureTask({
-      modelBuffer: sourceBuffer,
-      texturePrompt: input.instruction,
-      safetyIdentifier,
-    });
+  try {
+    if (jobType === 'GENERATE_3D') {
+      created = await provider.createImageTo3dTask({
+        imageBuffer: sourceBuffer,
+        imageMimeType: sourceVersion.asset.mimeType,
+        texturePrompt: input.texturePrompt || null,
+      });
+    } else {
+      created = await provider.createRetextureTask({
+        modelBuffer: sourceBuffer,
+        texturePrompt: input.instruction,
+        safetyIdentifier,
+      });
+    }
+  } catch (error) {
+    if (error instanceof HttpError || error?.provider || error?.code === 'STORAGE_UNAVAILABLE') {
+      throw error;
+    }
+    throw new HttpError(400, error?.message || 'Unable to process this 3D garment request.');
   }
 
   // Built-in / synchronous providers (e.g. RIXA 3D sculpt) return the GLB immediately.
@@ -363,7 +375,10 @@ export async function startModelJob({ user, design, jobType, sourceVersion, inpu
       return completed;
     } catch (error) {
       await failJob(job.id, error);
-      throw error;
+      if (error instanceof HttpError || error?.provider || error?.code === 'STORAGE_UNAVAILABLE') {
+        throw error;
+      }
+      throw new HttpError(400, error?.message || 'Could not save the generated 3D model.');
     }
   }
 
